@@ -1,17 +1,17 @@
 # Chodai Kakomon Hub
 
-大学の過去問・資料を共有するためのプラットフォームです。学生同士で過去問をオンライン共有することで、学習効率の向上を目的としています。
+大学の過去問・資料を共有するためのプラットフォームです。学生同士で過去問をオンラインで共有し、学習効率を向上させることを目的としています。
 
-## 使用技術 (Tech Stack)
+## 使用技術
 
-- **Framework**: Next.js 16 (App Router)
-- **Language**: TypeScript
-- **Database**: PostgreSQL (Prisma ORM)
-- **Authentication**: Supabase Auth (SSR)
-- **Styling**: Tailwind CSS v4 + shadcn/ui
-- **Form/Validation**: React Hook Form + Zod
+- Framework: Next.js 16 (App Router)
+- Language: TypeScript
+- Database: PostgreSQL (Prisma ORM)
+- Authentication: Supabase Auth (SSR)
+- Styling: Tailwind CSS v4 + shadcn/ui
+- Form/Validation: React Hook Form + Zod
 
-## セットアップ手順 (Getting Started)
+## セットアップ手順
 
 ### 前提条件
 - Node.js (v20以上推奨)

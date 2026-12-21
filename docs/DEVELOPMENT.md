@@ -125,6 +125,12 @@ node --env-file=.env scripts/cleanup-orphan-files.mjs --delete
 
 ---
 
+## リリース（develop → main）
+
+`main` へのマージで Vercel が本番にデプロイします。PR の本文をリリースノートとして書く運用です。詳しくは [RELEASE.md](./RELEASE.md) を参照してください。
+
+---
+
 ## アーキテクチャの設計方針
 
 ### 認証フロー

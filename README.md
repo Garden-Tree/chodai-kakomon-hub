@@ -74,6 +74,8 @@
 
 プロジェクトの詳しいディレクトリ構造や各ライブラリの導入目的については、[docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) を参照してください。
 
+`develop` から `main` へのマージは本番リリースです。PR の書き方（リリースノート）は [docs/RELEASE.md](./docs/RELEASE.md) を参照してください。
+
 ---
 
 ## コントリビューションについて
@@ -84,7 +86,7 @@
 2. 機能ブランチを作成します (`git checkout -b feature/your-feature`)
 3. 変更をコミットします (`git commit -m 'feat: Add some feature'`)
 4. ブランチをプッシュします (`git push origin feature/your-feature`)
-5. Pull Request を作成します
+5. Pull Request を作成します（本文は自動で入るテンプレートに沿って記入してください）
 
 ## ライセンス
 

@@ -355,6 +355,14 @@ export function UploadForm({
       }
     }
 
+    // 拡張子だけ .pdf の別形式のファイルを弾く（PDF は先頭付近に %PDF- がある）
+    if (!(await finalFile.slice(0, 1024).text()).includes('%PDF-')) {
+      setError('PDFファイルとして読み取れませんでした。別のファイルを選択してください。');
+      setIsUploading(false);
+      setUploadStatus('');
+      return;
+    }
+
     if (finalFile.size > MAX_FILE_SIZE) {
       setError(`生成されたPDFのサイズが大きすぎます（上限 ${MAX_FILE_SIZE_MB}MB）。画像の枚数を減らしてお試しください。`);
       setIsUploading(false);
@@ -389,7 +397,8 @@ export function UploadForm({
       // クライアント側から直接Supabase Storageにアップロード
       const { error: uploadError } = await supabase.storage
         .from('exams')
-        .upload(filePath, finalFile);
+        // 端末によっては PDF の種類が空で渡されるため明示する（バケットは application/pdf のみ許可）
+        .upload(filePath, new File([finalFile], finalFile.name, { type: 'application/pdf' }));
 
       if (uploadError) {
         console.error(uploadError);

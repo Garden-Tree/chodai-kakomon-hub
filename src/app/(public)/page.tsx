@@ -6,6 +6,9 @@ import { SearchHero } from '@/components/home/SearchHero';
 import { NewArrivals, type NewArrival } from '@/components/home/NewArrivals';
 import { FacultyTiles } from '@/components/home/FacultyTiles';
 import { SubjectRow } from '@/components/home/SubjectRow';
+import { HighlightList } from '@/components/home/HighlightList';
+import { NewSubjectRequest } from '@/components/home/NewSubjectRequest';
+import { getUniversityUser } from '@/lib/auth';
 import { formatRelativeDate } from '@/components/home/relative-date';
 
 type Props = {
@@ -14,6 +17,8 @@ type Props = {
 
 // 新着の過去問の表示件数
 const NEW_ARRIVALS_COUNT = 6;
+// 「よく見られている過去問」「求められている過去問」の表示件数
+const HIGHLIGHT_COUNT = 4;
 
 // 科目ごとの公開中の過去問の件数
 const publicExamCount = {
@@ -39,7 +44,7 @@ export default async function TopPage({ searchParams }: Props) {
 
 // 検索キーワードがないとき: 新着の過去問 + 学部タイル + 選択中の学部の科目一覧
 async function BrowseSections({ facultyParam }: { facultyParam: string }) {
-  const [latestExams, faculties, selectedFaculty] = await Promise.all([
+  const [latestExams, faculties, selectedFaculty, popularExams, wantedSubjects] = await Promise.all([
     prisma.exam.findMany({
       where: { isHidden: false },
       orderBy: { createdAt: 'desc' },
@@ -71,6 +76,30 @@ async function BrowseSections({ facultyParam }: { facultyParam: string }) {
           },
         })
       : Promise.resolve(null),
+    prisma.exam.findMany({
+      where: { isHidden: false, viewCount: { gt: 0 } },
+      orderBy: [{ viewCount: 'desc' }, { createdAt: 'desc' }],
+      take: HIGHLIGHT_COUNT,
+      select: {
+        id: true,
+        subjectId: true,
+        year: true,
+        instructor: true,
+        viewCount: true,
+        subject: { select: { name: true } },
+      },
+    }),
+    prisma.subject.findMany({
+      where: { requests: { some: {} } },
+      orderBy: [{ requests: { _count: 'desc' } }, { name: 'asc' }],
+      take: HIGHLIGHT_COUNT,
+      select: {
+        id: true,
+        name: true,
+        faculty: { select: { name: true } },
+        _count: { select: { requests: true } },
+      },
+    }),
   ]);
 
   const newArrivals: NewArrival[] = latestExams.map(exam => ({
@@ -87,6 +116,30 @@ async function BrowseSections({ facultyParam }: { facultyParam: string }) {
   return (
     <>
       <NewArrivals items={newArrivals} />
+
+      <HighlightList
+        headingId="popular-heading"
+        title="よく見られている過去問"
+        items={popularExams.map(e => ({
+          id: e.id,
+          subjectId: e.subjectId,
+          title: e.subject.name,
+          description: `${e.year}年度 · ${e.instructor}`,
+          badge: `${e.viewCount}回`,
+        }))}
+      />
+
+      <HighlightList
+        headingId="wanted-heading"
+        title="求められている過去問"
+        items={wantedSubjects.map(s => ({
+          id: s.id,
+          subjectId: s.id,
+          title: s.name,
+          description: s.faculty.name,
+          badge: `${s._count.requests}人が希望`,
+        }))}
+      />
 
       <FacultyTiles
         faculties={faculties.map(f => ({
@@ -139,6 +192,15 @@ async function SearchResults({ query }: { query: string }) {
     },
     orderBy: { createdAt: 'asc' },
   });
+
+  // 見つからなかったときだけ、リクエストフォームに必要な情報を取得する
+  const requestForm =
+    faculties.length === 0
+      ? await Promise.all([
+          prisma.faculty.findMany({ select: { id: true, name: true }, orderBy: { createdAt: 'asc' } }),
+          getUniversityUser(),
+        ])
+      : null;
 
   const total = faculties.reduce((sum, f) => sum + f.subjects.length, 0);
 
@@ -195,6 +257,15 @@ async function SearchResults({ query }: { query: string }) {
             </ul>
           </div>
         ))
+      )}
+
+      {requestForm && (
+        <NewSubjectRequest
+          key={query}
+          initialName={query}
+          faculties={requestForm[0]}
+          isLoggedIn={requestForm[1] !== null}
+        />
       )}
     </section>
   );

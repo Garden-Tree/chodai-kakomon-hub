@@ -95,7 +95,7 @@ export async function mergeSubjects(sourceId: string, targetId: string): Promise
       const [source, target] = await Promise.all([
         tx.subject.findUnique({
           where: { id: validatedSourceId },
-          select: { id: true, facultyId: true, courses: { select: { id: true } } },
+          select: { id: true, facultyId: true, courses: { select: { id: true } }, requests: { select: { requestedBy: true } } },
         }),
         tx.subject.findUnique({
           where: { id: validatedTargetId },
@@ -122,6 +122,14 @@ export async function mergeSubjects(sourceId: string, targetId: string): Promise
         await tx.subject.update({
           where: { id: target.id },
           data: { courses: { connect: source.courses.map((course) => ({ id: course.id })) } },
+        });
+      }
+
+      // リクエストも引き継ぐ（両方の科目にリクエストしていた人は1件にまとめる）
+      if (source.requests.length > 0) {
+        await tx.subjectRequest.createMany({
+          data: source.requests.map(({ requestedBy }) => ({ subjectId: target.id, requestedBy })),
+          skipDuplicates: true,
         });
       }
 

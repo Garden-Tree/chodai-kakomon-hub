@@ -1,18 +1,14 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
-import { getSitePassword } from '@/lib/site-password';
+import { SITE_ACCESS_COOKIE, hasSiteAccess } from '@/lib/site-access';
 
 export async function proxy(request: NextRequest) {
   // まずSupabaseのセッションクッキーの期限切れをチェックし、必要ならリフレッシュ処理を行う
   const response = await updateSession(request);
 
-  // 環境変数に設定された簡易パスワード（未設定・プレースホルダーの場合は例外）
-  const expectedPassword = getSitePassword();
-  const providedPassword = request.cookies.get('site_common_password')?.value;
-
-  // 正しいパスワードがCookieに保存されていればアクセス許可
-  if (providedPassword === expectedPassword) {
+  // 簡易パスワードを通過済みならアクセス許可（パスワードが未設定・プレースホルダーの場合は例外）
+  if (hasSiteAccess(request.cookies.get(SITE_ACCESS_COOKIE)?.value)) {
     return response;
   }
 

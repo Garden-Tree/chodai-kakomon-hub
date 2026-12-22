@@ -1,9 +1,14 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { BookOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { SubmitButton } from './submit-button';
-import { getSitePassword } from '@/lib/site-password';
+import { SITE_ACCESS_COOKIE, createSiteAccessToken, isCorrectSitePassword, signWithServerSecret } from '@/lib/site-access';
+import { consumeRateLimit, refundRateLimit } from '@/lib/rate-limit';
+
+// 同じ接続元からの入力ミスの上限。学内ネットワークでは多くの学生が同じIPアドレスを共有するため余裕を持たせる
+const MAX_FAILURES = 50;
+const WINDOW_SECONDS = 15 * 60;
 
 export default async function LoginCommonPage({
   searchParams,
@@ -11,17 +16,38 @@ export default async function LoginCommonPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { error } = await searchParams;
-  const hasError = error !== undefined;
+  const errorMessage =
+    error === undefined
+      ? null
+      : error === 'locked'
+        ? '入力の失敗が続いたため、一時的に制限しています。15分ほど待ってからお試しください。'
+        : 'パスワードが正しくありません。もう一度入力してください。';
 
   async function submitPassword(formData: FormData) {
     'use server';
-    const password = formData.get('password') as string;
-    const expectedPassword = getSitePassword();
+    // Vercel では x-real-ip にアクセス元の IP アドレスが入る。IP アドレスそのものは保存せずハッシュにする
+    const ip = (await headers()).get('x-real-ip') ?? 'unknown';
+    const limitKey = `site-login:${signWithServerSecret('ip', ip)}`;
 
-    if (password === expectedPassword) {
+    let allowed = true;
+    try {
+      allowed = await consumeRateLimit(limitKey, MAX_FAILURES, WINDOW_SECONDS);
+    } catch (err) {
+      // カウンターの障害で全員が入れなくなるのを避ける
+      console.error('Rate limit check failed:', err);
+    }
+    if (!allowed) {
+      redirect('/login-common?error=locked');
+    }
+
+    if (isCorrectSitePassword(formData.get('password'))) {
+      // 成功した入力は失敗回数に含めない
+      await refundRateLimit(limitKey).catch(err => console.error('Rate limit refund failed:', err));
+
       const cookieStore = await cookies();
-      cookieStore.set('site_common_password', password, {
+      cookieStore.set(SITE_ACCESS_COOKIE, createSiteAccessToken(), {
         httpOnly: true,
+        sameSite: 'lax',
         path: '/',
         secure: process.env.NODE_ENV === 'production',
         maxAge: 60 * 60 * 24 * 30, // 30 days
@@ -47,9 +73,9 @@ export default async function LoginCommonPage({
           <p className="text-sm text-muted-foreground">学内共通の簡易パスワードを入力してください。</p>
         </div>
         <form action={submitPassword} className="space-y-4">
-          {hasError && (
-            <div className="text-red-800 bg-red-50 p-3 rounded-xl border-2 border-red-700 text-sm">
-              パスワードが正しくありません。もう一度入力してください。
+          {errorMessage && (
+            <div role="alert" className="text-red-800 bg-red-50 p-3 rounded-xl border-2 border-red-700 text-sm">
+              {errorMessage}
             </div>
           )}
           <div className="space-y-2">

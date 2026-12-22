@@ -28,6 +28,7 @@ develop 向けのブランチ PR は「概要」と「テスト」だけでも�
 ## テスト
 - [ ] `npx tsc --noEmit`
 - [ ] `npm run lint`（エラー 0）
+- [ ] `npm test`
 - [ ] `npm run build`
 - [ ] ブラウザで確認した画面・操作（スマホ幅を含む）:
 

@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSupabaseAdmin } from '@/lib/supabase';
-import { getSitePassword } from '@/lib/site-password';
+import { SITE_ACCESS_COOKIE, hasSiteAccess } from '@/lib/site-access';
 import { getUniversityUser, isAdminEmail } from '@/lib/auth';
 import { cookies } from 'next/headers';
 
@@ -12,11 +12,9 @@ export async function GET(
 ) {
   try {
     // 1. パスワードの確認（MiddlewareでもブロックされるがAPI側でも念のため検証）
-    const expectedPassword = getSitePassword();
     const cookieStore = await cookies();
-    const providedPassword = cookieStore.get('site_common_password')?.value;
 
-    if (providedPassword !== expectedPassword) {
+    if (!hasSiteAccess(cookieStore.get(SITE_ACCESS_COOKIE)?.value)) {
       return new NextResponse('Unauthorized: 簡易パスワードが認証されていません。', { status: 401 });
     }
 
@@ -57,6 +55,15 @@ export async function GET(
       console.error('Failed to generate signed url:', error);
       return new NextResponse('Failed to generate download link', { status: 500 });
     }
+
+    // 「よく見られている過去問」用に閲覧数を数える（レスポンスを待たせず、失敗しても閲覧は続行する）
+    after(async () => {
+      try {
+        await prisma.exam.updateMany({ where: { id: exam.id }, data: { viewCount: { increment: 1 } } });
+      } catch (err) {
+        console.error('Failed to count view:', err);
+      }
+    });
 
     // 4. 生成した署名付きURLへリダイレクトしてダウンロード開始
     return NextResponse.redirect(data.signedUrl);

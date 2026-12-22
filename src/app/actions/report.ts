@@ -1,9 +1,11 @@
 'use server';
 
+import { after } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { requireUniversityUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { fail, ok, parseInput, runAction, type ActionResult } from '@/lib/action-result';
+import { notifyReport } from '@/lib/notify';
 import { z } from 'zod';
 
 // 通報理由の選択肢（src/components/ExamList.tsx の REASONS と一致させること）
@@ -41,7 +43,8 @@ export async function createReport(data: CreateReportInput): Promise<ActionResul
 
     // 対象の過去問が存在するか確認
     const exam = await prisma.exam.findUnique({
-      where: { id: validated.examId }
+      where: { id: validated.examId },
+      select: { year: true, subject: { select: { name: true } } },
     });
 
     if (!exam) {
@@ -58,6 +61,8 @@ export async function createReport(data: CreateReportInput): Promise<ActionResul
           reportedBy: email,
         }
       });
+
+      after(() => notifyReport({ subjectName: exam.subject.name, year: exam.year, reason: validated.reason }));
 
       return ok({ reportId: report.id });
     } catch (err) {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { deleteExpiredRateLimits } from '@/lib/rate-limit';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
 // Supabase 無料プランは一定期間アクセスがないとプロジェクトが自動停止するため、
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
 
   try {
     await prisma.$queryRaw`SELECT 1`;
+    await deleteExpiredRateLimits();
 
     const { error } = await getSupabaseAdmin().storage.getBucket('exams');
     if (error) {

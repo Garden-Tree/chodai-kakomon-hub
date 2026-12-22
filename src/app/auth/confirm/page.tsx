@@ -19,6 +19,9 @@ const ALLOWED_OTP_TYPES: readonly EmailOtpType[] = [
 
 function parseOtpType(value: string | null): EmailOtpType | null {
   if (!value) return null;
+  // 初めてログインする人のリンクは内部的に signup 扱いになり、magiclink として検証すると失敗する。
+  // email はどちらのリンクも検証できるため、ログイン用の種類は email にまとめる
+  if (value === 'magiclink' || value === 'signup') return 'email';
   return (ALLOWED_OTP_TYPES as readonly string[]).includes(value) ? (value as EmailOtpType) : null;
 }
 

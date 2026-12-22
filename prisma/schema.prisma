@@ -30,13 +30,14 @@ model Course {
 
 // 授業（科目）
 model Subject {
-  id        String   @id @default(dbgenerated("gen_random_uuid()::text"))
+  id        String           @id @default(dbgenerated("gen_random_uuid()::text"))
   name      String // 例: 線形代数学I
-  faculty   Faculty  @relation(fields: [facultyId], references: [id])
+  faculty   Faculty          @relation(fields: [facultyId], references: [id])
   facultyId String
   exams     Exam[]
   courses   Course[]
-  createdAt DateTime @default(now())
+  requests  SubjectRequest[]
+  createdAt DateTime         @default(now())
 
   @@unique([name, facultyId]) // 同じ学部内に同名の科目は作らない制約
 }
@@ -54,6 +55,7 @@ model Exam {
   comment      String? // 備考・メモ
   isHidden     Boolean  @default(false) // 非公開フラグ（運営が不適切と判断した場合に true）
   hiddenReason String? // 非公開にした理由（アップロード者にも表示）
+  viewCount    Int      @default(0) // プレビュー・ダウンロードされた回数
   courses      Course[]
   reports      Report[]
   createdAt    DateTime @default(now())
@@ -84,4 +86,22 @@ model Report {
   @@unique([examId, reportedBy]) // 同一ユーザーによる同一過去問への重複通報を防ぐ制約
   @@index([examId])
   @@index([status])
+}
+
+// 「この科目の過去問がほしい」リクエスト（過去問が登録されると、その科目のリクエストは消える）
+model SubjectRequest {
+  id          String   @id @default(dbgenerated("gen_random_uuid()::text"))
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subjectId   String
+  requestedBy String // リクエストしたユーザーのメールアドレス（画面には件数のみ表示する）
+  createdAt   DateTime @default(now())
+
+  @@unique([subjectId, requestedBy]) // 1人1科目1件まで
+}
+
+// 回数制限のカウンター（サーバーレス環境で共有するため DB に置く）
+model RateLimit {
+  key     String   @id // 例: site-login:<IPアドレスのハッシュ>
+  count   Int
+  resetAt DateTime // この日時を過ぎたらカウントし直す
 }

@@ -230,6 +230,13 @@ export async function saveExamData(
       }
     });
 
+    // 過去問が届いたので、この科目へのリクエストは解決済みとして消す（失敗しても登録自体は成功）
+    try {
+      await prisma.subjectRequest.deleteMany({ where: { subjectId: finalSubjectId } });
+    } catch (err) {
+      console.error('Failed to clear subject requests:', err);
+    }
+
     return ok({ examId: exam.id, subjectId: finalSubjectId });
   });
 }

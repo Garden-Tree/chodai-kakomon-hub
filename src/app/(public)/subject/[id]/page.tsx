@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isAdminEmail, isUniversityEmail } from '@/lib/auth';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { RequestButton } from '@/components/RequestButton';
 import { ExamList } from '@/components/ExamList';
 import Link from 'next/link';
 import { ChevronLeft, Upload } from 'lucide-react';
@@ -74,7 +75,9 @@ export default async function SubjectPage({ params }: Props) {
           courses: true
         },
         orderBy: { year: 'desc' }
-      }
+      },
+      // リクエストした人のメールアドレスは画面に渡さず、件数と自分の状態だけを使う
+      requests: { select: { requestedBy: true } }
     }
   });
 
@@ -137,6 +140,12 @@ export default async function SubjectPage({ params }: Props) {
             <span aria-hidden="true" className="sm:hidden">アップロード</span>
             <span className="sr-only sm:not-sr-only">この科目の過去問をアップロード</span>
           </Link>
+          <RequestButton
+            subjectId={subject.id}
+            count={subject.requests.length}
+            requested={subject.requests.some(r => r.requestedBy === currentUserEmail)}
+            isLoggedIn={currentUserEmail !== null && isUniversityEmail(currentUserEmail)}
+          />
         </div>
       </div>
 

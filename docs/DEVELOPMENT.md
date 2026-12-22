@@ -80,6 +80,7 @@ src/
 | `SITE_COMMON_PASSWORD` | **必須**。サイト閲覧用の学内共通簡易パスワード。未設定、またはプレースホルダー値 `your_common_password_here` のままだとエラーになるため、推測されにくい値を設定すること |
 | `ADMIN_EMAILS` | 任意。管理者のメールアドレス（カンマ区切り、大文字小文字は区別しない）。該当ユーザーは `/admin/reports` で通報の確認、過去問の非公開化・公開復帰・削除ができる。未設定の場合は管理者なし |
 | `CRON_SECRET` | 任意（推奨）。`vercel.json` の Cron が毎日呼ぶ `/api/cron/keepalive`（Supabase 無料プランの自動停止を防ぐため DB と Storage に軽くアクセスする）の認証に使う。Vercel に設定すると `Authorization: Bearer <値>` 付きで呼ばれ、それ以外のリクエストは 401 になる |
+| `DISCORD_WEBHOOK_URL` | 任意。通報があったときに通知する Discord の Webhook URL。未設定なら通知しない。URL を知っていれば誰でも投稿できるため、秘密情報として扱うこと |
 
 > [!CAUTION]
 > `.env.local` は `.gitignore` によって除外されており、絶対にコミットしないでください。
@@ -100,6 +101,9 @@ npm run start
 
 # Lintの実行
 npm run lint
+
+# 自動テストの実行（PR ごとに GitHub Actions でも実行される）
+npm test
 
 # DBスキーマをデータベースへ反映（開発時向け・マイグレーション記録なし）
 npx prisma db push
